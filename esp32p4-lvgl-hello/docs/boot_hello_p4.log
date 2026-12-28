@@ -1,0 +1,31 @@
+ESP32-P4 LVGL Hello World — 实测启动日志
+采集时间: 2026-12-11 22:44 (Asia/Shanghai)
+板卡: Esp32p4-Aibox / ESP32-P4NRW32 rev3.2, 16MB Flash, 32MB PSRAM
+屏幕: HL062CTIPS-M 452x1280 AXS15260, 2-lane MIPI-DSI
+固件: p4_lvgl_hello.bin (ESP-IDF 5.5.6 + LVGL 9.6.0)
+串口: COM19 (USB-Serial-JTAG, 115200)
+
+I (720) esp_psram: SPI SRAM memory test OK
+I (730) cpu_start: Pro cpu start user code
+I (731) app_init: Project name:     p4_lvgl_hello
+I (731) app_init: ESP-IDF:          v5.5.6
+I (732) efuse_init: Chip rev:         v3.2
+I (734) esp_psram: Adding pool of 32768K of PSRAM memory to heap allocator
+I (735) spi_flash: detected chip: boya
+I (737) main_task: Calling app_main()
+I (737) p4_hello: ESP32-P4 LVGL Hello World bring-up
+I (921) axs15260: sending AXS15260 init sequence...
+I (1178) axs15260: init sequence sent
+I (1187) axs15260: DPI panel created
+I (1188) axs15260: AXS15260 panel created (452x1280)
+I (1188) axs15260: initializing DPI panel...
+I (1188) axs15260: AXS15260 init done
+I (1188) axs15260: display ON
+I (1188) p4_hello: AXS15260 panel ready: 452x1280, 2-lane DSI @1000Mbps, dpi 48MHz, RGB888
+I (1191) p4_hello: UI created, LVGL version 9.6.0
+I (1196) p4_hello: first frame flushed to panel (0,0)-(451,39)
+I (1224) p4_hello: backlight on (70%), LVGL task running
+I (1224) main_task: Returned from app_main()
+I (6206) p4_hello: heartbeat: lvgl ok, internal free=191783, psram free=31707012
+I (11206) p4_hello: heartbeat: lvgl ok, internal free=191783, psram free=31707012
+I (16206) p4_hello: heartbeat: lvgl ok, internal free=191783, psram free=31707012

@@ -1,0 +1,31 @@
+# ---------------------------------------------------------------------------
+# Local game data / decrypted resources / generated packs (never commit).
+# Users must supply their own legally obtained games and run the tools locally.
+# ---------------------------------------------------------------------------
+/work/
+/dist/
+/tools/
+/ATRI My Dear Moments/
+/GINKA.v1.06/
+/Perennial Dusk -Kinsenka-/
+/valktune/
+/ESP32P4-DevBoard_Schematic_2026-07-14.pdf
+
+# Generated game library, full story/scene JSON, and copyrighted game screenshots.
+/windows_player/games/
+/windows_player/games.json
+/windows_player/screenshots/
+
+# ESP-IDF build outputs and managed dependencies.
+**/build/
+**/managed_components/
+esp32p4-lvgl-hello/sdkconfig
+esp32p4-lvgl-hello/sdkconfig.old
+esp32p4-tfhost/sdkconfig
+esp32p4-tfhost/sdkconfig.old
+
+# Python caches / local IDE junk.
+**/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XP3 阅读器 · 动画试玩</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070b12'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23d7bd84'%3E%E8%8A%B1%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <main id="app">
+    <img id="bg" class="bg-layer" alt="" draggable="false">
+    <img id="bgTop" class="bg-layer" alt="" draggable="false">
+    <div id="scrim"></div>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-main" id="brandMain">KINSENKA</span>
+        <span class="brand-sub">ANIMATED READER</span>
+      </div>
+      <div class="toolbar">
+        <select id="gameSelect" aria-label="选择游戏"></select>
+        <select id="sceneSelect" aria-label="选择章节"></select>
+        <div class="langs" id="langs" role="group" aria-label="语言"></div>
+        <label class="auto" title="朗读结束后自动进入下一句">
+          <input type="checkbox" id="autoToggle">
+          <span>自动</span>
+        </label>
+        <label class="auto" title="背景转场、镜头缓动与文字入场动效">
+          <input type="checkbox" id="motionToggle" checked>
+          <span>动画</span>
+        </label>
+      </div>
+    </header>
+
+    <div id="stageHint">点击画面或按空格继续</div>
+
+    <section id="dialog" aria-live="polite">
+      <div class="dialog-top">
+        <div id="speaker" class="speaker"></div>
+        <div id="progress" class="progress"></div>
+      </div>
+      <div id="text" class="text"></div>
+      <div class="dialog-foot">
+        <div class="footnote">
+          <span class="dot"></span>
+          动画试玩：转场 / 背景 / 文本 / 语音 / BGM
+        </div>
+        <div class="actions">
+          <button id="prevBtn" class="btn" type="button">◀ 上一条</button>
+          <button id="nextBtn" class="btn primary" type="button">继续 ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" class="overlay">
+      <div class="startCard">
+        <div class="kicker">ESP32-P4 × XP3 · WINDOWS 试玩</div>
+        <h1 id="displayTitle">将花朵献与你</h1>
+        <div class="latin" id="displaySubtitle">-Kinsenka-</div>
+        <div class="rule"></div>
+        <p class="mode">基础转场 · 无选项 · 无存档</p>
+        <p class="mode small">淡入淡出 / 擦除 · 背景 / 文本 / 语音 / BGM</p>
+        <button id="startBtn" class="startBtn" type="button">开始阅读 <span>→</span></button>
+        <p class="note">本地原型：内容来自你本机已解密的游戏资源，不上传任何文件。</p>
+      </div>
+    </section>
+
+    <div id="toast" role="status"></div>
+  </main>
+  <script src="player.js"></script>
+</body>
+</html>
