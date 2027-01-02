@@ -1,0 +1,4 @@
+dependencies:
+  idf: ">=5.4"
+  # LVGL 9.x (9.6.0 is the last v9 release)
+  lvgl/lvgl: "^9.6.0"

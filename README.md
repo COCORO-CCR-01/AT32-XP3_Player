@@ -6,6 +6,8 @@
 > **当前状态（2027-01-02）**：Windows 浏览器阅读器（静态 + 第一版动画）、XPK1 单文件打包/校验、XTF 私有 USB 协议上位机端已实现。  
 > **ESP32-P4 的 TF 写入已打通**：升级到 IDF v6.1.1，合入 issue #19361 的软件 CMD12 / 驱动强度 workaround，并用 512B 单块写入绕过剩余的多块写问题。4KB、**8MiB 上传+回读 SHA-256 已验证**。  
 > **目前限制**：上传速度约 **0.16 MiB/s**；完整 xpk 未实传。AT32F435 路线尚未开工。
+>
+> **P4 阅读器原型已能运行**：`esp32p4-xpk-player` 可读 TF 卡上的 XPK1，在 452×1280 屏上以 1280×452 RGB888 横屏显示背景与台词；支持四款游戏菜单、整部作品逐句触摸翻页、backlog、常规存档和独立快速存档。音频与动画尚未接入。
 
 ![Windows 上位机](host_tool/gui_preview.png)
 
@@ -17,6 +19,7 @@
 | `host_tool/` | **XP3 → XPK 上位机**（Tkinter GUI + CLI）：导入游戏库、打包 RGB888 `.xpk`、独立校验；包含 XTF 私有链路上位机驱动（P4 上传 8MiB 已验证，速度约 0.16MiB/s） |
 | `esp32p4-lvgl-hello/` | P4 + LVGL 9.6 + AXS15260 452×1280 显示 Hello World 工程（已实物验证显示） |
 | `esp32p4-tfhost/` | P4 TF 私有通道：TinyUSB CDC、XTF 协议、SDMMC 写入 workaround（v6.1.1 + 软件 CMD12 + 512B 单块写）；上传/回读已验证 |
+| `esp32p4-xpk-player/` | P4 XPK1 阅读器原型：四款游戏菜单、全书逐句触摸翻页、中文大字库、backlog、常规与快速存档（尚无音频/动画） |
 | `host_tool/gui_preview.png` | 不包含游戏素材的上位机界面截图 |
 
 ## 文档入口
@@ -25,6 +28,7 @@
 - [XPK1 格式与上位机说明](host_tool/README.md)
 - [P4 TF 实验与 XTF 协议记录](esp32p4-tfhost/README.md)
 - [P4 LVGL 显示工程说明](esp32p4-lvgl-hello/README.md)
+- [P4 XPK 阅读器说明](esp32p4-xpk-player/README.md)
 
 ## 关于游戏数据
 
@@ -38,3 +42,4 @@
 - `.xpk` 是未加密单文件，固定头部 + 分区目录 + 逐句文本/动画索引 + 资源表 + 原始图片/音频数据；图片按比例缩小不拉伸，16:9 约 804×452，余下长条留给 UI/文本。
 - P4 私有通道不是 USB Mass Storage：TinyUSB CDC-ACM + `XT` 帧协议；上位机 `p4link.py` 是用户态“私有驱动”。握手、列举、读取、写入均已验证，**写入当前用 512B 单块 CMD24（0.16MiB/s），速度仍待优化**。
 - P4 写入修复依赖 ESP-IDF v6.1.1 + 本地 SDMMC 补丁；旧的 IDF 5.5.6 和环境仍可保留用于回退。下一步可继续优化多块写速度，或恢复 AT32F435 方案。
+- P4 阅读器目前使用 IDF 5.5.6 的显示栈（保持已验证的 AXS15260 显示配置），全链路 RGB888；字库 `lyrics_font_24/40` 来自公开仓库 [ATRI-lyrics_screen](https://github.com/COCORO-CCR-01/ATRI-lyrics_screen) 的字体生成工程，已随本项目提交。

@@ -29,3 +29,8 @@ esp32p4-tfhost/sdkconfig.old
 *.pyc
 .DS_Store
 Thumbs.db
+
+# New P4 XPK player: generated sdkconfig. The two lyrics_font_*.c glyph files
+# are copied from the public ATRI-lyrics_screen repository and ARE tracked.
+esp32p4-xpk-player/sdkconfig
+esp32p4-xpk-player/sdkconfig.old
