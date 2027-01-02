@@ -1,12 +1,13 @@
 /*
  * TF-card probe for Esp32p4-Aibox (ESP32-P4 NRW32 rev3.2)
  *
- * Schematic-verified microSD pins (SDMMC slot 0, 4-bit):
+ * Schematic-verified microSD pins (SDMMC slot 1, 4-bit):
  *   CLK=GPIO43  CMD=GPIO44  D0=GPIO39  D1=GPIO40  D2=GPIO41  D3=GPIO42
  * The slot has no routed card-detect or write-protect line.
  *
- * First stage: mount the existing filesystem without formatting and report
- * card capabilities / root files. Later stages add the private USB protocol.
+ * ESP-IDF v6.1.1 + the software-CMD12 / drive-strength workaround from
+ * ESP-IDF issue #19361.  Uploads use 512-byte single-block writes (see
+ * tf_bridge.c); 4KB and 8MiB upload/download SHA-256 verified at 20MHz.
  */
 #include <dirent.h>
 #include <errno.h>
@@ -21,8 +22,6 @@
 #include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "driver/gpio.h"
-#include "driver/spi_master.h"
-#include "driver/sdspi_host.h"
 #include "driver/sdmmc_host.h"
 #include "sdmmc_cmd.h"
 #include "tf_bridge.h"
@@ -36,7 +35,7 @@ static const char *TAG = "p4_tf";
 static void set_tf_drive_strength_weak(void)
 {
     static const gpio_num_t pins[] = {
-        GPIO_NUM_39, GPIO_NUM_40, GPIO_NUM_41, GPIO_NUM_42, GPIO_NUM_43, GPIO_NUM_44,
+        GPIO_NUM_39, GPIO_NUM_40, GPIO_NUM_41, GPIO_NUM_42, GPIO_NUM_44,
     };
     for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
         gpio_set_drive_capability(pins[i], GPIO_DRIVE_CAP_1);
@@ -192,35 +191,22 @@ static void log_root_files(void)
 
 static void try_mount_tf(void)
 {
-    ESP_LOGI(TAG, "TF probe start: SDSPI on GPIO43 CLK, 44 MOSI(CMD), 39 MISO(D0), 42 CS(D3)");
+    ESP_LOGI(TAG, "TF probe start: SDMMC slot1 / 4-bit / GPIO43 CLK, 44 CMD, 39..42 D0..D3");
 
-    // SDMMC slot 1 writes fail with EIO/0x107 on this P4 + IDF 5.5.6 setup even
-    // at 20 MHz.  Use the SD card's SPI mode instead: same wires, robust write
-    // path, lower bandwidth.  Data pins D1/D2 stay pulled up by the board.
-    spi_bus_config_t bus_config = {
-        .mosi_io_num = 44,
-        .miso_io_num = 39,
-        .sclk_io_num = 43,
-        .quadwp_io_num = -1,
-        .quadhd_io_num = -1,
-        .max_transfer_sz = 8192,
-    };
-    esp_err_t err = spi_bus_initialize(SPI2_HOST, &bus_config, SPI_DMA_CH_AUTO);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "spi_bus_initialize failed: %s", esp_err_to_name(err));
-        return;
-    }
-    // Espressif issue #19361: P4 SD writes fail with default drive strength;
-    // GPIO_DRIVE_CAP_1 on D0..D3/CMD fixed multi-sector writes on that board.
-    set_tf_drive_strength_weak();
+    // ESP-IDF issue #19361: the P4 SDMMC write failure is tied to the
+    // controller-generated auto-stop CMD12 and to signal ringing.  The
+    // software-CMD12 patch is in components/{sdmmc,esp_driver_sdmmc}; here we
+    // restore SDMMC and lower D0..D3/CMD drive strength after card init.
+    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+    host.slot = SDMMC_HOST_SLOT_1;
+    host.max_freq_khz = SDMMC_FREQ_DEFAULT;   // 20 MHz first; runtime SET_CLK can tune it
+    host.unaligned_multi_block_rw_max_chunk_size = 16;
 
-    sdmmc_host_t host = SDSPI_HOST_DEFAULT();
-    host.slot = SPI2_HOST;
-    host.max_freq_khz = 20000;  // runtime SET_CLK can tune from here
-
-    sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.host_id = SPI2_HOST;
-    slot_config.gpio_cs = 42;   // SD_D3 / card CS in SPI mode
+    sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
+    slot_config.width = 4;
+    slot_config.cd = TF_CD_GPIO;
+    slot_config.wp = TF_WP_GPIO;
+    slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
 
     esp_vfs_fat_sdmmc_mount_config_t mount_config = {
         // User explicitly authorized formatting the inserted TF card.
@@ -232,12 +218,15 @@ static void try_mount_tf(void)
     };
 
     sdmmc_card_t *card = NULL;
-    err = esp_vfs_fat_sdspi_mount(MOUNT_POINT, &host, &slot_config, &mount_config, &card);
+    esp_err_t err = esp_vfs_fat_sdmmc_mount(MOUNT_POINT, &host, &slot_config,
+                                           &mount_config, &card);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "esp_vfs_fat_sdspi_mount failed: %s (0x%x)", esp_err_to_name(err), err);
+        ESP_LOGE(TAG, "esp_vfs_fat_sdmmc_mount failed: %s (0x%x)", esp_err_to_name(err), err);
         ESP_LOGE(TAG, "Card is not formatted and automatic formatting also failed.");
         return;
     }
+    // Card init widens the bus and resets D3 drive strength; apply the
+    // workaround after init so subsequent multi-block transfers see CAP_1.
     set_tf_drive_strength_weak();
 
     ESP_LOGI(TAG, "TF mounted at %s", MOUNT_POINT);
@@ -277,7 +266,7 @@ static void try_mount_tf(void)
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "ESP32-P4 TF private-link bring-up (phase 1: card probe)");
+    ESP_LOGI(TAG, "ESP32-P4 TF private-link bring-up (SDMMC single-block upload)");
     try_mount_tf();
-    ESP_LOGI(TAG, "phase 1 probe done; logging only, no format/write performed");
+    ESP_LOGI(TAG, "TF private-link init finished");
 }

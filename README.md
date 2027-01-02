@@ -1,12 +1,11 @@
-# XP3 Player — Windows XPK tools + AT32F435 target
+# XP3 Player — Windows XPK tools + ESP32-P4 / AT32F435
 
 这是一套把已解密的 KiriKiriZ / XP3 游戏转成 MCU 可读内容的实验工程。
-项目最初面向 **ESP32-P4 + 452×1280 屏**；P4 的 TF 写卡问题未解决后，主目标已转向 **AT32F435 + 320×240**。  
-P4 代码、踩坑记录与 Windows 上位机都保留在本仓库，便于后续复用或回看。
+项目面向 **ESP32-P4 + 452×1280 屏**，同时也保留了向 **AT32F435 + 320×240** 迁移的硬件/工具讨论。
 
-> **当前状态（2026-12-28）**：Windows 浏览器阅读器（静态 + 第一版动画）、XPK1 单文件打包/校验、XTF 私有 USB 协议上位机端已实现。  
-> **ESP32-P4 路线暂停**：TF 卡可挂载/列举，但上传写入在 SDMMC/SDSPI 多次尝试中都失败，未完成。  
-> **AT32F435 尚未开工**；等新硬件方案就绪后继续。
+> **当前状态（2027-01-02）**：Windows 浏览器阅读器（静态 + 第一版动画）、XPK1 单文件打包/校验、XTF 私有 USB 协议上位机端已实现。  
+> **ESP32-P4 的 TF 写入已打通**：升级到 IDF v6.1.1，合入 issue #19361 的软件 CMD12 / 驱动强度 workaround，并用 512B 单块写入绕过剩余的多块写问题。4KB、**8MiB 上传+回读 SHA-256 已验证**。  
+> **目前限制**：上传速度约 **0.16 MiB/s**；完整 xpk 未实传。AT32F435 路线尚未开工。
 
 ![Windows 上位机](host_tool/gui_preview.png)
 
@@ -15,9 +14,9 @@ P4 代码、踩坑记录与 Windows 上位机都保留在本仓库，便于后�
 | 目录 | 内容 |
 |---|---|
 | `windows_player/` | Windows 浏览器阅读器：四款游戏的文本/背景/语音/BGM，双层交叉淡入淡出、擦除转场、镜头缓动、文字入场与“动画”开关（第一版，非原版 KAG 引擎） |
-| `host_tool/` | **XP3 → XPK 上位机**（Tkinter GUI + CLI）：导入游戏库、打包 RGB888 `.xpk`、独立校验；包含 XTF 私有链路上位机驱动（P4 上传未完成） |
+| `host_tool/` | **XP3 → XPK 上位机**（Tkinter GUI + CLI）：导入游戏库、打包 RGB888 `.xpk`、独立校验；包含 XTF 私有链路上位机驱动（P4 上传 8MiB 已验证，速度约 0.16MiB/s） |
 | `esp32p4-lvgl-hello/` | P4 + LVGL 9.6 + AXS15260 452×1280 显示 Hello World 工程（已实物验证显示） |
-| `esp32p4-tfhost/` | P4 TF 私有通道实验：TinyUSB CDC、XTF 协议、SDMMC/SDSPI 尝试；写入未通过，路线暂停 |
+| `esp32p4-tfhost/` | P4 TF 私有通道：TinyUSB CDC、XTF 协议、SDMMC 写入 workaround（v6.1.1 + 软件 CMD12 + 512B 单块写）；上传/回读已验证 |
 | `host_tool/gui_preview.png` | 不包含游戏素材的上位机界面截图 |
 
 ## 文档入口
@@ -37,5 +36,5 @@ P4 代码、踩坑记录与 Windows 上位机都保留在本仓库，便于后�
 
 - Windows 端 XPK 打包/校验经验证：四款游戏的 P4 横屏 1280×452、RGB888、保留纵横比的本地样例包均已通过 `xpk_reader.py --verify`；样例包约 3GB，不随仓库提交。
 - `.xpk` 是未加密单文件，固定头部 + 分区目录 + 逐句文本/动画索引 + 资源表 + 原始图片/音频数据；图片按比例缩小不拉伸，16:9 约 804×452，余下长条留给 UI/文本。
-- P4 私有通道不是 USB Mass Storage：TinyUSB CDC-ACM + `XT` 帧协议；上位机 `p4link.py` 是用户态“私有驱动”。握手/列举/读取已验证；**TF 写入失败是未解决问题**。
-- 下一步是 AT32F435 + 320×240 的硬件/显示/存储方案；Windows 工具保留。
+- P4 私有通道不是 USB Mass Storage：TinyUSB CDC-ACM + `XT` 帧协议；上位机 `p4link.py` 是用户态“私有驱动”。握手、列举、读取、写入均已验证，**写入当前用 512B 单块 CMD24（0.16MiB/s），速度仍待优化**。
+- P4 写入修复依赖 ESP-IDF v6.1.1 + 本地 SDMMC 补丁；旧的 IDF 5.5.6 和环境仍可保留用于回退。下一步可继续优化多块写速度，或恢复 AT32F435 方案。

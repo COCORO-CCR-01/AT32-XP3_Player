@@ -1,0 +1,73 @@
+--- a/components/esp_driver_sdmmc/src/sd_trans_sdmmc.c
++++ b/components/esp_driver_sdmmc/src/sd_trans_sdmmc.c
+@@ -184,10 +184,12 @@
+ static bool cmd_needs_auto_stop(const sdmmc_command_t *cmd)
+ {
+     /* SDMMC host needs an "auto stop" flag for the following commands: */
++    /* 2027-01 backport of ESP-IDF issue #19361 workaround: on ESP32-P4 v3.2
++     * the controller-generated CMD12 can collide with the tail of CMD18/CMD25
++     * data, leaving the card in rcv and every later transfer timed out.
++     * CMD18/CMD25 are now stopped by software after the data phase. */
+     return cmd->datalen > 0 &&
+-           (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE ||
+-            cmd->opcode == MMC_READ_BLOCK_MULTIPLE ||
+-            cmd->opcode == MMC_WRITE_DAT_UNTIL_STOP ||
++           (cmd->opcode == MMC_WRITE_DAT_UNTIL_STOP ||
+             cmd->opcode == MMC_READ_DAT_UNTIL_STOP);
+ }
+ 
+--- a/components/sdmmc/sdmmc_cmd.c
++++ b/components/sdmmc/sdmmc_cmd.c
+@@ -555,6 +555,18 @@
+     return err;
+ }
+ 
++/* Issue #19361 workaround: stop CMD18/CMD25 from software after the data
++ * phase instead of relying on the SDMMC controller's auto-stop CMD12. */
++static esp_err_t sdmmc_send_software_stop(sdmmc_card_t* card)
++{
++    sdmmc_command_t stop = {
++        .opcode = MMC_STOP_TRANSMISSION,
++        .flags = SCF_CMD_AC | SCF_RSP_R1B,
++        .timeout_ms = SDMMC_WRITE_CMD_TIMEOUT_MS,
++    };
++    return sdmmc_send_cmd(card, &stop);
++}
++
+ esp_err_t sdmmc_write_sectors_dma(sdmmc_card_t* card, const void* src,
+         size_t start_block, size_t block_count, size_t buffer_len)
+ {
+@@ -583,6 +595,16 @@
+ 
+     uint32_t status = 0;
+     esp_err_t err = sdmmc_send_cmd(card, &cmd);
++    if (!host_is_spi(card) && cmd.opcode == MMC_WRITE_BLOCK_MULTIPLE) {
++        esp_err_t stop_err = sdmmc_send_software_stop(card);
++        if (stop_err != ESP_OK) {
++            ESP_LOGE(TAG, "%s: software CMD12 failed: 0x%x (write cmd err=0x%x)",
++                     __func__, stop_err, err);
++            if (err == ESP_OK) {
++                err = stop_err;
++            }
++        }
++    }
+     esp_err_t err_cmd13 = sdmmc_send_cmd_send_status(card, &status);
+ 
+     if (err != ESP_OK) {
+@@ -738,6 +760,16 @@
+ 
+     uint32_t status = 0;
+     esp_err_t err = sdmmc_send_cmd(card, &cmd);
++    if (!host_is_spi(card) && cmd.opcode == MMC_READ_BLOCK_MULTIPLE) {
++        esp_err_t stop_err = sdmmc_send_software_stop(card);
++        if (stop_err != ESP_OK) {
++            ESP_LOGE(TAG, "%s: software CMD12 failed: 0x%x (read cmd err=0x%x)",
++                     __func__, stop_err, err);
++            if (err == ESP_OK) {
++                err = stop_err;
++            }
++        }
++    }
+     esp_err_t err_cmd13 = sdmmc_send_cmd_send_status(card, &status);
+ 
+     if (err != ESP_OK) {

@@ -521,7 +521,14 @@ static void handle_frame(uint8_t type, uint16_t seq, const uint8_t *payload, uin
         }
         size_t written = 0;
         while (written < data_length) {
-            ssize_t n = write(s_write_fd, s_write_buffer + written, data_length - written);
+            /* Issue #19361 workaround part 2: single-block CMD24 writes were
+             * reliable while CMD18/CMD25 multi-block could still wedge this
+             * P4 SDMMC controller.  Split the upload into 512-byte slices. */
+            size_t slice = data_length - written;
+            if (slice > 512) {
+                slice = 512;
+            }
+            ssize_t n = write(s_write_fd, s_write_buffer + written, slice);
             if (n < 0) {
                 if (errno == EINTR) {
                     continue;
