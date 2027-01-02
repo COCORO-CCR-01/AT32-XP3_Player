@@ -1,0 +1,73 @@
+{
+  "generated": "2026-12-31 00:16:03",
+  "charset_mode": "full",
+  "charset": {
+    "ASCII 0x20-0x7E": 95,
+    "CJK punctuation 0x3000-0x303F": 64,
+    "General punctuation 0x2000-0x206F": 37,
+    "Fullwidth forms 0xFF00-0xFFEF": 164,
+    "Latin-1 punctuation 0x00A0-0x00BF": 32,
+    "Hiragana 0x3040-0x309F": 96,
+    "Katakana 0x30A0-0x30FF": 96,
+    "GB2312 level 1": 3755,
+    "GB2312 level 2": 3008,
+    "JIS X 0208 level 1": 3059,
+    "JIS X 0208 level 2": 3820,
+    "CJK Unified Ideographs 0x4E00-0x9FFF": 20992,
+    "union (after de-dup)": 21784,
+    "dropped (unassigned code points)": 6,
+    "final": 21778
+  },
+  "charset_final": 21778,
+  "dropped": [
+    "U+00A0",
+    "U+00AD",
+    "U+3000",
+    "U+3040",
+    "U+3097",
+    "U+3098"
+  ],
+  "merged_from_yugothic": 27,
+  "merged_chars": "‑‒‟‴‶‷⁇⁈⁉Å⇒⇔∀∃∇∋∬≪≫⊂⊃⊆⊇◯♪♭♯",
+  "subset_ttf_bytes": 14543108,
+  "files": {
+    "lyrics_font_40": {
+      "glyphs": 21778,
+      "dsc_entries": 21779,
+      "bitmap_bytes": 8199320,
+      "line_height": 51,
+      "base_line": 11,
+      "cmaps": 98,
+      "needs_large": true,
+      "bpp": 2,
+      "path": "C:\\Users\\Atri\\Desktop\\lyrics\\esp32p4-lyrics\\main\\fonts\\lyrics_font_40.c",
+      "c_bytes": 51936436,
+      "size_px": 40,
+      "seconds": 5.6,
+      "include_patched": true
+    },
+    "lyrics_font_24": {
+      "glyphs": 21778,
+      "dsc_entries": 21779,
+      "bitmap_bytes": 3015166,
+      "line_height": 31,
+      "base_line": 7,
+      "cmaps": 98,
+      "needs_large": true,
+      "bpp": 2,
+      "path": "C:\\Users\\Atri\\Desktop\\lyrics\\esp32p4-lyrics\\main\\fonts\\lyrics_font_24.c",
+      "c_bytes": 21024118,
+      "size_px": 24,
+      "seconds": 4.3,
+      "include_patched": true
+    }
+  },
+  "lv_font_conv": [
+    "C:\\Users\\Atri\\AppData\\Local\\LuminaRuntime\\node\\node.EXE",
+    "C:\\Users\\Atri\\AppData\\Local\\LuminaRuntime\\node\\node_modules\\lv_font_conv\\lv_font_conv.js"
+  ],
+  "gcc": "D:\\ProgramFiles\\Espressif\\tools\\tools\\riscv32-esp-elf\\esp-14.2.0_20260121\\riscv32-esp-elf\\bin\\riscv32-esp-elf-gcc.exe",
+  "lvgl": "C:\\Users\\Atri\\Desktop\\lyrics\\esp32p4-lvgl-hello\\managed_components\\lvgl__lvgl",
+  "verify": {},
+  "seconds_total": 19.5
+}

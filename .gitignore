@@ -34,3 +34,9 @@ Thumbs.db
 # are copied from the public ATRI-lyrics_screen repository and ARE tracked.
 esp32p4-xpk-player/sdkconfig
 esp32p4-xpk-player/sdkconfig.old
+
+# Combined P4 xpk-lyrics project: generated SDK config and old host/asset folders
+/esp32p4-xpk-lyrics/host/
+/esp32p4-xpk-lyrics/docs/
+esp32p4-xpk-lyrics/sdkconfig
+esp32p4-xpk-lyrics/sdkconfig.old
