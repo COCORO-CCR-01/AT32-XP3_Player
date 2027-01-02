@@ -169,8 +169,8 @@ class TfLink:
             "reserved": reserved,
         }
 
-    def list(self) -> list[dict]:
-        raw = self.request(CMD_LIST)
+    def list(self, path: str | None = None) -> list[dict]:
+        raw = self.request(CMD_LIST, path.encode("utf-8") if path else b"")
         if len(raw) < 4:
             raise TfLinkError("short LIST response")
         count = struct.unpack_from("<I", raw, 0)[0]

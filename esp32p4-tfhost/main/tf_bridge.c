@@ -377,7 +377,16 @@ static void handle_frame(uint8_t type, uint16_t seq, const uint8_t *payload, uin
         static uint8_t out[TFH_MAX_PAYLOAD];
         size_t used = 4;
         uint32_t count = 0;
-        DIR *dir = opendir(TFH_MOUNT_POINT);
+        char dir_path[512];
+        if (length > 0) {
+            if (!make_full_path(payload, length, dir_path, sizeof(dir_path))) {
+                send_fail(seq, -EINVAL);
+                return;
+            }
+        } else {
+            snprintf(dir_path, sizeof(dir_path), "%s", TFH_MOUNT_POINT);
+        }
+        DIR *dir = opendir(dir_path);
         if (!dir) {
             send_fail(seq, -errno);
             return;
@@ -391,17 +400,28 @@ static void handle_frame(uint8_t type, uint16_t seq, const uint8_t *payload, uin
             if (name_len > 255 || used + 14 + name_len > sizeof(out)) {
                 break;
             }
-            char full[512];
-            snprintf(full, sizeof(full), "%s/%s", TFH_MOUNT_POINT, entry->d_name);
+            char full[1024];
+            snprintf(full, sizeof(full), "%s/%s", dir_path, entry->d_name);
             struct stat st;
-            if (stat(full, &st) != 0) {
-                continue;
+            uint8_t kind = 0;
+            uint32_t file_size = 0;
+            if (entry->d_type == DT_DIR) {
+                kind = 1;
+            } else if (entry->d_type == DT_REG || entry->d_type == DT_UNKNOWN) {
+                kind = 2;
             }
-            out[used++] = S_ISDIR(st.st_mode) ? 1 : 2;
+            if (stat(full, &st) == 0) {
+                kind = S_ISDIR(st.st_mode) ? 1 : 2;
+                file_size = (uint32_t)st.st_size;
+            }
+            /* Keep stat-failed entries visible with kind=0/size=0 so the
+             * host can show the directory name and we can diagnose LFN/path
+             * issues instead of silently returning an empty listing. */
+            out[used++] = kind;
             out[used++] = 0;
             out[used++] = 0;
             out[used++] = 0;
-            wr32(out + used, (uint32_t)st.st_size);
+            wr32(out + used, file_size);
             used += 4;
             out[used++] = (uint8_t)name_len;
             out[used++] = (uint8_t)(name_len >> 8);

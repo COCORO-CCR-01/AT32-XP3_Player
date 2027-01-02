@@ -71,7 +71,7 @@ TinyUSB CDC-ACM，小端。Header 8B：`'X' 'T'`, version=1, type, seq u16, payl
 | PING | `0x01` | 空 | u32 version |
 | HELLO | `0x02` | 空 | 64B：magic `P4TF0001`、挂载、总/空字节、卡名、频率、总线宽度 |
 | STAT | `0x03` | 相对路径 UTF-8 | `<QII>` size, is_dir, reserved |
-| LIST | `0x04` | 空 | `<I count>` + 每项 `B type + 3B pad + I size + H name_len + H pad + name` |
+| LIST | `0x04` | 可选相对目录路径（空=根目录） | `<I count>` + 每项 `B type + 3B pad + I size + H name_len + H pad + name`；`stat` 失败的条目仍返回，type=0/size=0 |
 | OPEN_READ | `0x10` | 相对路径 | u64 size |
 | READ | `0x11` | `<QI>` offset, wanted | 原始字节（≤32768） |
 | CLOSE_READ | `0x12` | 空 | 空 |
